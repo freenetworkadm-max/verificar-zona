@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificando Cobertura...</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #f9f9f9; margin: 0; text-align: center; }
+        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); max-width: 320px; }
+        .loader { border: 5px solid #f3f3f3; border-top: 5px solid #25D366; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        h2 { color: #333; margin-bottom: 10px; }
+        p { color: #666; font-size: 14px; }
+        .btn { display: none; margin-top: 20px; padding: 12px 25px; background: #25D366; color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="icon" class="loader"></div>
+        <h2 id="status">Verificando...</h2>
+        <p id="msg">Consultando tu zona de entrega.</p>
+        <button id="btnRetry" class="btn" onclick="location.reload()">Reintentar</button>
+        <a id="btnWA" class="btn" href="#">Pedir por WhatsApp</a>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN
+        const NUMERO_WA = "584120000000"; // <-- PON TU NÚMERO AQUÍ
+
+        // Tus coordenadas del polígono (procesadas)
+        const poligono = [
+            {lat: 10.0484377, lng: -69.3880613}, {lat: 10.0477616, lng: -69.3899067},
+            {lat: 10.0473813, lng: -69.393533}, {lat: 10.0448247, lng: -69.4153126},
+            {lat: 10.0436627, lng: -69.4183166}, {lat: 10.0396482, lng: -69.4286592},
+            {lat: 10.0342602, lng: -69.4269855}, {lat: 10.0313654, lng: -69.4244965},
+            {lat: 10.0348307, lng: -69.420398}, {lat: 10.0369225, lng: -69.4185098},
+            {lat: 10.0358449, lng: -69.418381}, {lat: 10.032929, lng: -69.4205268},
+            {lat: 10.0325487, lng: -69.4193037}, {lat: 10.0346617, lng: -69.4167931},
+            {lat: 10.0337108, lng: -69.4149478}, {lat: 10.0303935, lng: -69.4167717},
+            {lat: 10.0282594, lng: -69.414583}, {lat: 10.0311542, lng: -69.4123729},
+            {lat: 10.0336263, lng: -69.4102486}, {lat: 10.0302667, lng: -69.4099267},
+            {lat: 10.0302244, lng: -69.4070085}, {lat: 10.0331192, lng: -69.4073947},
+            {lat: 10.0364365, lng: -69.4069655}, {lat: 10.0386973, lng: -69.395593},
+            {lat: 10.0357604, lng: -69.3972881}, {lat: 10.0292947, lng: -69.3960865},
+            {lat: 10.0243292, lng: -69.3946488}, {lat: 10.0212653, lng: -69.3918808},
+            {lat: 10.0236108, lng: -69.3804224}, {lat: 10.0347462, lng: -69.3813665},
+            {lat: 10.037493, lng: -69.3821176}, {lat: 10.0477194, lng: -69.3825252},
+            {lat: 10.0480574, lng: -69.3787272}, {lat: 10.0482265, lng: -69.3766888},
+            {lat: 10.0534874, lng: -69.3791993}, {lat: 10.0484377, lng: -69.3880613}
+        ];
+
+        function estaEnZona(lat, lng, puntos) {
+            let x = lat, y = lng, inside = false;
+            for (let i = 0, j = puntos.length - 1; i < puntos.length; j = i++) {
+                let xi = puntos[i].lat, yi = puntos[i].lng;
+                let xj = puntos[j].lat, yj = puntos[j].lng;
+                let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const iconEl = document.getElementById('icon');
+                
+                if (estaEnZona(lat, lng, poligono)) {
+                    document.getElementById('status').innerText = "¡En zona!";
+                    document.getElementById('msg').innerText = "Llegamos a tu ubicación. Haz clic abajo.";
+                    iconEl.innerHTML = "✅"; iconEl.classList.remove('loader');
+                    const btnWA = document.getElementById('btnWA');
+                    btnWA.style.display = "inline-block";
+                    btnWA.href = `https://wa.me/${NUMERO_WA}?text=Hola! Mi ubicación fue verificada. Quiero pedir.`;
+                } else {
+                    document.getElementById('status').innerText = "Fuera de zona";
+                    document.getElementById('msg').innerText = "Lo sentimos, no cubrimos esta área.";
+                    iconEl.innerHTML = "❌"; iconEl.classList.remove('loader');
+                }
+            },
+            () => {
+                document.getElementById('status').innerText = "Sin acceso";
+                document.getElementById('msg').innerText = "Por favor activa el GPS y permite la ubicación.";
+                document.getElementById('btnRetry').style.display = "inline-block";
+            },
+            { enableHighAccuracy: true }
+        );
+    </script>
+</body>
+</html>
